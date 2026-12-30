@@ -1,0 +1,26 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>Nhập mật khẩu</title><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer">
+<style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#F5F6F8;font:17px/1.5 system-ui,sans-serif;color:#111}
+form{width:min(400px,calc(100vw - 32px));background:#fff;border:1px solid #DDE0E6;border-radius:14px;padding:32px}h1{font-size:24px;margin:0 0 6px}p{margin:0 0 20px;color:#555}
+label{display:block;font-weight:600;margin-bottom:6px}input{width:100%;font:inherit;padding:11px 12px;border:1px solid #A9AFBB;border-radius:8px}input:focus-visible,button:focus-visible{outline:3px solid #F7A8B8;outline-offset:1px}
+button{width:100%;margin-top:14px;font:inherit;font-weight:700;padding:12px;border:0;border-radius:8px;background:#EE0033;color:#fff;cursor:pointer}button:disabled{opacity:.6;cursor:wait}#e{min-height:26px;margin:12px 0 0;color:#B00027}</style></head>
+<body><form id="f"><h1>Tài liệu có mật khẩu</h1><p>Nhập mật khẩu bạn được gửi để xem.</p><label for="m">Mật khẩu</label><input id="m" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" required autofocus><button id="b">Mở tài liệu</button><div id="e" role="alert"></div></form>
+<script>
+(function(){
+  const $=i=>document.getElementById(i),V='f0ee5d5f8fdf';
+  async function mo(mk){
+    const r=await fetch('d.bin?v='+V);if(!r.ok)throw new Error('tai');
+    const d=new Uint8Array(await r.arrayBuffer()),k0=await crypto.subtle.importKey('raw',new TextEncoder().encode(mk),'PBKDF2',false,['deriveKey']);
+    const k=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:d.slice(0,16),iterations:600000},k0,{name:'AES-GCM',length:256},false,['decrypt']);
+    let z;try{z=await crypto.subtle.decrypt({name:'AES-GCM',iv:d.slice(16,28)},k,d.slice(28));}catch(_){throw new Error('sai');}
+    return new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+  }
+  async function thu(mk,im){
+    $('b').disabled=true;$('b').textContent='Đang mở…';$('e').textContent='';
+    try{const h=await mo(mk);try{sessionStorage.setItem('mk',mk);}catch(_){}document.open();document.write(h);document.close();return;}
+    catch(x){try{sessionStorage.removeItem('mk');}catch(_){}if(!im||x.message!=='sai')$('e').textContent=x.message==='sai'?'Mật khẩu chưa đúng, bạn thử lại.':'Chưa tải được tài liệu, bạn thử lại sau.';}
+    $('b').disabled=false;$('b').textContent='Mở tài liệu';$('m').select();
+  }
+  $('f').onsubmit=e=>{e.preventDefault();thu($('m').value.trim().toLowerCase());};
+  let c;try{c=sessionStorage.getItem('mk');}catch(_){}if(c)thu(c,true);
+})();
+</script></body></html>
